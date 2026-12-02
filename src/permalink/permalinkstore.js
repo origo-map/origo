@@ -145,7 +145,7 @@ permalinkStore.getState = function getState(viewer, isExtended) {
     }
   }
 
-  if (featureinfo.getSelection().id && (type === 'AGS_FEATURE' || type === 'WFS' || type === 'GEOJSON' || type === 'TOPOJSON')) {
+  if (featureinfo.getSelection().id && (type === 'AGS_FEATURE' || type === 'WFS' || type === 'GEOJSON' || type === 'TOPOJSON' || type === 'WMS')) {
     state.feature = featureinfo.getSelection().id;
   } else {
     const selectedItems = viewer.getSelectionManager().getSelectedItems().getArray();
@@ -174,6 +174,8 @@ permalinkStore.getState = function getState(viewer, isExtended) {
       wmsSelections
     );
   }
+
+
 
   if (getPin()) {
     state.pin = getPin().getGeometry().getCoordinates().map(coord => Math.round(coord))

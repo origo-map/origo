@@ -340,18 +340,6 @@ async function getFeaturesFromRemote(requestOptions, viewer, textHtmlHandler) {
       const groupLayers = viewer.getGroupLayers();
       const map = viewer.getMap();
     result.value.forEach((feature) => {
-      if (layer.get('type') === 'WMS') {
-        feature.set(
-          '_origoWmsCoordinate',
-          [...requestOptions.coordinate]
-        );
-
-        feature.set(
-          '_origoWmsProjection',
-          viewer.getProjectionCode()
-        );
-      }
-
       const si = createSelectedItem(
         feature,
         layer,
