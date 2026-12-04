@@ -201,11 +201,11 @@ export const renderIcon = {
         'margin-top': marginTop
       });
     }
-    return `<img class="${fit}" src="${iconStyle.src}" style="${style}" alt="Lager ikon"/>`;
+    return `<img class="${fit}" src="${iconStyle.src}" style="${style}" alt="Lager ikon" loading="lazy"/>`;
   },
   Image(iconStyle) {
     const fit = iconStyle.fit ? 'contain' : 'cover';
-    return `<img class="${fit}" src="${iconStyle.src}" alt="Lager ikon"/>`;
+    return `<img class="${fit}" src="${iconStyle.src}" alt="Lager ikon" loading="lazy"/>`;
   },
   Text(color) {
     const fill = color ? `fill: ${color};` : 'fill: #000;';

@@ -313,7 +313,17 @@ async function setIcon(src, cmp, styleRules, layer, viewer, clickable) {
 }
 
 export const renderExtendedLegendItem = function renderExtendedLegendItem(extendedLegendItem) {
-  return El({ innerHTML: `<img class="extendedlegend pointer" src=${extendedLegendItem.icon.src} />` });
+  return El({ innerHTML: `<img class="extendedlegend pointer" src=${extendedLegendItem.icon.src} loading="lazy" />` });
+};
+
+// Starts loading the lazy images that expanding the collapse of containerEl will show, so they are there before the
+// click. Images in collapsed levels inside it wait until those are opened.
+export const preloadLegendImages = function preloadLegendImages(containerEl) {
+  containerEl.querySelectorAll('img[loading="lazy"]').forEach((img) => {
+    if (!containerEl.contains(img.closest('.collapse:not(.expanded)'))) {
+      img.setAttribute('loading', 'eager');
+    }
+  });
 };
 
 export const renderExtendedThematicLegendItem = function renderExtendedThematicLegendItem(extendedLegendItem, styleRules, layer, viewer, clickable) {

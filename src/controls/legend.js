@@ -686,6 +686,13 @@ const Legend = function Legend(options = {}) {
         components: layerControlCmps
       });
       mainContainerEl = document.getElementById(mainContainerCmp.getId());
+      // Handler that catches when a legend image starts loading and changes its loading policy
+      // so it doesn't get hidden again by css rule
+      mainContainerEl.addEventListener('load', (e) => {
+        if (e.target.loading === 'lazy') {
+          e.target.setAttribute('loading', 'eager');
+        }
+      }, true);
       layerButtonEl = document.getElementById(layerButton.getId());
       layerSwitcherEl.addEventListener('collapse:toggle', (e) => {
         e.preventDefault();
