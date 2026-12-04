@@ -85,13 +85,9 @@ const feature = function feature(featureId) {
   return featureId;
 };
 
-const wmsSelection = function wmsSelection(
-  wmsSelectionStr
-) {
+const wmsSelection = function wmsSelection(wmsSelectionStr) {
   try {
-    const selections = JSON.parse(
-      wmsSelectionStr
-    );
+    const selections = JSON.parse(decodeURIComponent(wmsSelectionStr))
 
     if (!Array.isArray(selections)) {
       return [];
@@ -103,6 +99,7 @@ const wmsSelection = function wmsSelection(
       && typeof selection.projection === 'string'
       && Array.isArray(selection.coordinate)
       && selection.coordinate.length === 2
+      && selection.featureId !== undefined
     ));
   } catch (error) {
     console.warn(

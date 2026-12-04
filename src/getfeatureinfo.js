@@ -1,6 +1,7 @@
 import EsriJSON from 'ol/format/EsriJSON';
 import BaseTileLayer from 'ol/layer/BaseTile';
 import ImageLayer from 'ol/layer/Image';
+import { transform } from 'ol/proj';
 import infoTemplates from './featureinfotemplates';
 import maputils from './maputils';
 import SelectedItem from './models/SelectedItem';
@@ -340,6 +341,12 @@ async function getFeaturesFromRemote(requestOptions, viewer, textHtmlHandler) {
       const groupLayers = viewer.getGroupLayers();
       const map = viewer.getMap();
     result.value.forEach((feature) => {
+      if (layer.get('type') === 'WMS' && requestOptions.coordinate) {
+        feature.set('_origoWmsCoordinate', requestOptions.coordinate.slice(0, 2), true);
+        feature.set('_origoWmsProjection', viewer.getProjectionCode(), true);
+        feature.set('_origoWmsResolution', viewer.getMap().getView().getResolution(), true);
+      }
+
       const si = createSelectedItem(
         feature,
         layer,
@@ -355,6 +362,28 @@ async function getFeaturesFromRemote(requestOptions, viewer, textHtmlHandler) {
   });
 
   return requestResult;
+}
+
+async function getWmsSelectionFromRemote(selections, viewer, textHtmlHandler) {
+  const map = viewer.getMap();
+  const projCode = viewer.getProjectionCode();
+  const results = await Promise.allSettled(selections.map(async (s) => {
+    const layer = viewer.getLayer(s.layer);
+    if (!layer || layer.get('type') !== 'WMS') return [];
+    let coordinate = s.coordinate.map(Number);
+    if (s.projection && s.projection !== projCode) coordinate = transform(coordinate, s.projection, projCode);
+    const resolution = Number(s.resolution) || map.getView().getResolution();
+    const features = await getFeatureInfoUrl({ coordinate, resolution, projection: viewer.getProjection() }, layer, viewer, textHtmlHandler) || [];
+    return features
+      .filter(f => String(f.getId()) === String(s.featureId))
+      .map((f) => {
+        f.set('_origoWmsCoordinate', coordinate, true);
+        f.set('_origoWmsProjection', projCode, true);
+        f.set('_origoWmsResolution', resolution, true);
+        return createSelectedItem(f, layer, map, viewer.getGroupLayers());
+      });
+  }));
+  return results.filter(r => r.status === 'fulfilled').flatMap(r => r.value);
 }
 
 function getFeaturesAtPixel({
@@ -412,5 +441,6 @@ function getFeaturesAtPixel({
 export default {
   createSelectedItem,
   getFeaturesFromRemote,
-  getFeaturesAtPixel
+  getFeaturesAtPixel,
+  getWmsSelectionFromRemote
 };

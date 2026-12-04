@@ -98,20 +98,26 @@ function getWmsSelection(selectedItem) {
     layer: layer.get('name'),
     featureId: String(featureId),
     coordinate: normalizedCoordinate,
+    resolution: Number(feature.get('_origoWmsResolution')) || undefined,
     projection
   };
 }
 
 function getWmsSelections(viewer) {
-  const selectedItems = viewer
-    .getSelectionManager()
-    .getSelectedItems()
-    .getArray();
+  const items = viewer.getSelectionManager().getSelectedItems().getArray();
+  if (items.length > 0) {
+    return items.map(getWmsSelection).filter(Boolean);
+  }
 
-  return selectedItems
-    .map(getWmsSelection)
-    .filter(selection => selection !== null);
-};
+  const { feature, layer } = viewer.getFeatureinfo().getSelectedFeatureAndLayer();
+  if (!feature || !layer || typeof layer === 'string') {
+    return [];
+  } 
+
+  const sel = getWmsSelection({ getFeature: () => feature, getLayer: () => layer });
+  return sel ? [sel] : [];
+  
+}
 
 permalinkStore.getState = function getState(viewer, isExtended) {
   const state = {};
@@ -145,7 +151,7 @@ permalinkStore.getState = function getState(viewer, isExtended) {
     }
   }
 
-  if (featureinfo.getSelection().id && (type === 'AGS_FEATURE' || type === 'WFS' || type === 'GEOJSON' || type === 'TOPOJSON' || type === 'WMS')) {
+  if (featureinfo.getSelection().id && (type === 'AGS_FEATURE' || type === 'WFS' || type === 'GEOJSON' || type === 'TOPOJSON')) {
     state.feature = featureinfo.getSelection().id;
   } else {
     const selectedItems = viewer.getSelectionManager().getSelectedItems().getArray();
@@ -170,9 +176,7 @@ permalinkStore.getState = function getState(viewer, isExtended) {
   const wmsSelections = getWmsSelections(viewer);
 
   if (wmsSelections.length > 0) {
-    state.wmsSelection = JSON.stringify(
-      wmsSelections
-    );
+    state.wmsSelection = encodeURIComponent(JSON.stringify(wmsSelections))
   }
 
 

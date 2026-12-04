@@ -688,6 +688,10 @@ const Viewer = function Viewer(targetOption, options = {}) {
             }
           }
 
+          if (urlParams.wmsSelection && urlParams.wmsSelection.length) {
+            featureinfo.showWmsSelection(urlParams.wmsSelection);
+          }
+
           if (!urlParams.zoom && !urlParams.mapStateId && startExtent) {
             map.getView().fit(startExtent, { size: map.getSize() });
           }
