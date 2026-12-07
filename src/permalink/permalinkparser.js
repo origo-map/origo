@@ -96,7 +96,6 @@ const wmsSelection = function wmsSelection(wmsSelectionStr) {
     return selections.filter((selection) => (
       selection
       && typeof selection.layer === 'string'
-      && typeof selection.projection === 'string'
       && Array.isArray(selection.coordinate)
       && selection.coordinate.length === 2
       && selection.featureId !== undefined

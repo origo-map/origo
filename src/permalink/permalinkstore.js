@@ -66,16 +66,11 @@ function getWmsSelection(selectedItem) {
     '_origoWmsCoordinate'
   );
 
-  const projection = feature.get(
-    '_origoWmsProjection'
-  );
-
   const featureId = feature.getId();
 
   if (
     !Array.isArray(coordinate)
     || coordinate.length !== 2
-    || !projection
     || featureId === undefined
     || featureId === null
   ) {
@@ -97,9 +92,7 @@ function getWmsSelection(selectedItem) {
   return {
     layer: layer.get('name'),
     featureId: String(featureId),
-    coordinate: normalizedCoordinate,
-    resolution: Number(feature.get('_origoWmsResolution')) || undefined,
-    projection
+    coordinate: normalizedCoordinate
   };
 }
 
