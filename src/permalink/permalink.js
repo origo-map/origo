@@ -52,7 +52,7 @@ export default (() => ({
           break;
         case 'wmsSelection':
           urlAsObj.wmsSelection = permalinkParser.wmsSelection(val);
-          break;  
+          break;
         case 'pin':
           urlAsObj.pin = permalinkParser.pin(val);
           break;

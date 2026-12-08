@@ -87,18 +87,18 @@ const feature = function feature(featureId) {
 
 const wmsSelection = function wmsSelection(wmsSelectionStr) {
   try {
-    const selections = JSON.parse(decodeURIComponent(wmsSelectionStr))
+    const selections = JSON.parse(decodeURIComponent(wmsSelectionStr));
 
     if (!Array.isArray(selections)) {
       return [];
     }
 
-    return selections.filter((selection) => (
-      selection
-      && typeof selection.layer === 'string'
-      && Array.isArray(selection.coordinate)
-      && selection.coordinate.length === 2
-      && selection.featureId !== undefined
+    return selections.filter((sel) => (
+      sel
+      && typeof sel.layer === 'string'
+      && Array.isArray(sel.coordinate)
+      && sel.coordinate.length === 2
+      && sel.featureId !== undefined
     ));
   } catch (error) {
     console.warn(

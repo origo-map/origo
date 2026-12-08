@@ -105,11 +105,10 @@ function getWmsSelections(viewer) {
   const { feature, layer } = viewer.getFeatureinfo().getSelectedFeatureAndLayer();
   if (!feature || !layer || typeof layer === 'string') {
     return [];
-  } 
+  }
 
   const sel = getWmsSelection({ getFeature: () => feature, getLayer: () => layer });
   return sel ? [sel] : [];
-  
 }
 
 permalinkStore.getState = function getState(viewer, isExtended) {
@@ -169,10 +168,8 @@ permalinkStore.getState = function getState(viewer, isExtended) {
   const wmsSelections = getWmsSelections(viewer);
 
   if (wmsSelections.length > 0) {
-    state.wmsSelection = encodeURIComponent(JSON.stringify(wmsSelections))
+    state.wmsSelection = encodeURIComponent(JSON.stringify(wmsSelections));
   }
-
-
 
   if (getPin()) {
     state.pin = getPin().getGeometry().getCoordinates().map(coord => Math.round(coord))

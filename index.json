@@ -118,18 +118,7 @@
   "source": {
     "local": {
       "url": "http://localhost/geoserver/wms"
-    },
-     "local_test": {
-      "type": "QGIS",
-      "url": "https://kartor.kristianstad.se/qgisserver-shared/ows/planer"
-    },
-    "etuna": {
-      "type": "geoserver",
-      "url": "https://karta.eskilstuna.se/geoserver/etuna/wms"
-    },
-    "verksamhetsdata": {
-      "url": "https://mullsjo.karta.sweco.se/origo/api/qgis-project/Webbkarta Externt/?WITH_GEOMETRY=true&FI_POINT_TOLERANCE=15&FI_LINE_TOLERANCE=15"
-    }          
+    }
   },
   "groups": [
     {
@@ -151,36 +140,8 @@
           "name": "name"
         }
       ],
-      "visible": false
+      "visible": true
     },
-    {
-      "name": "sokvyx_park_utegym",
-      "title": "Utegym",
-      "group": "root",
-      "queryable": true,
-      "type": "WMS",
-      "visible": true,
-      "searchable": true,
-      "source": "etuna"
-    },    
-    {
-      "name": "planarenden",
-      "title": "Planer",
-      "queryable": false,
-      "type": "WMS",
-      "visible": false,
-      "format": "image/png",
-      "group": "root",
-      "hasThemeLegend": true,
-      "legendParams": {
-        "SHOWRULEDETAILS": "TRUE",
-        "SYMBOLSPACE": 2,
-        "ICONLABELSPACE": 2,
-        "SYMBOLWIDTH": 8,
-        "SYMBOLHEIGHT": 8
-      },
-      "source": "local_test"
-    },        
     {
       "name": "origo-mask",
       "opacity": 0.25,

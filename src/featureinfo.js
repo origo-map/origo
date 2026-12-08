@@ -550,10 +550,10 @@ const Featureinfo = function Featureinfo(options = {}) {
   };
 
   const showWmsSelection = async (selections) => {
-    const items = await getFeatureInfo.getWmsSelectionFromRemote(selections, viewer, textHtmlHandler);
-    if (items.length) {
-      const c = items[0].getFeature().get('_origoWmsCoordinate');
-      renderInternal(items, identifyTarget, c, { ignorePan: true });
+    const selectedItems = await getFeatureInfo.getWmsSelectionFromRemote(selections, viewer, textHtmlHandler);
+    if (selectedItems.length) {
+      const c = selectedItems[0].getFeature().get('_origoWmsCoordinate');
+      renderInternal(selectedItems, identifyTarget, c, { ignorePan: true });
     }
   };
 

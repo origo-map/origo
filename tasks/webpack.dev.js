@@ -15,31 +15,7 @@ module.exports = merge(common, {
     static: {
       directory: './'
     },
-    port: 9966,
-    proxy: [
-      {
-        context: ['/qgisserver-shared'],
-        target: 'https://kartor.kristianstad.se',
-        secure: false, 
-        changeOrigin: true,
-      }
-    ],
-    proxy: [
-      {
-        context: ['/geoserver'],
-        target: 'https://karta.eskilstuna.se',
-        changeOrigin: true,
-        secure: false
-      }
-    ], 
-    proxy: [
-      {
-        context: ['/origo'],
-        target: 'https://mullsjo.karta.sweco.se',
-        changeOrigin: true,
-        secure: false
-      }
-    ]  
+    port: 9966
   },
   devtool: 'eval-cheap-source-map'
 });

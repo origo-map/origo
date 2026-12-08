@@ -1,7 +1,6 @@
 import EsriJSON from 'ol/format/EsriJSON';
 import BaseTileLayer from 'ol/layer/BaseTile';
 import ImageLayer from 'ol/layer/Image';
-import { transform } from 'ol/proj';
 import infoTemplates from './featureinfotemplates';
 import maputils from './maputils';
 import SelectedItem from './models/SelectedItem';
@@ -340,20 +339,20 @@ async function getFeaturesFromRemote(requestOptions, viewer, textHtmlHandler) {
     if (result.status === 'fulfilled' && result.value) {
       const groupLayers = viewer.getGroupLayers();
       const map = viewer.getMap();
-    result.value.forEach((feature) => {
-      if (layer.get('type') === 'WMS' && requestOptions.coordinate) {
-        feature.set('_origoWmsCoordinate', requestOptions.coordinate.slice(0, 2), true);
-      }
+      result.value.forEach((feature) => {
+        if (layer.get('type') === 'WMS' && requestOptions.coordinate) {
+          feature.set('_origoWmsCoordinate', requestOptions.coordinate.slice(0, 2), true);
+        }
 
-      const si = createSelectedItem(
-        feature,
-        layer,
-        map,
-        groupLayers
-      );
+        const si = createSelectedItem(
+          feature,
+          layer,
+          map,
+          groupLayers
+        );
 
-      requestResult.push(si);
-    });
+        requestResult.push(si);
+      });
     } else {
       console.warn(`GetFeatureInfo request failed for layer: ${layer.get('name')}`);
     }
@@ -367,7 +366,7 @@ async function getWmsSelectionFromRemote(selections, viewer, textHtmlHandler) {
   const results = await Promise.allSettled(selections.map(async (s) => {
     const layer = viewer.getLayer(s.layer);
     if (!layer || layer.get('type') !== 'WMS') return [];
-    let coordinate = s.coordinate.map(Number);
+    const coordinate = s.coordinate.map(Number);
     const resolution = map.getView().getResolution();
     const features = await getFeatureInfoUrl({ coordinate, resolution, projection: viewer.getProjection() }, layer, viewer, textHtmlHandler) || [];
     return features
