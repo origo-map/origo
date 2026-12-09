@@ -365,17 +365,26 @@ async function getWmsSelectionFromRemote(selections, viewer, textHtmlHandler) {
   const map = viewer.getMap();
   const results = await Promise.allSettled(selections.map(async (s) => {
     const layer = viewer.getLayer(s.layer);
-    if (!layer || layer.get('type') !== 'WMS') return [];
+    if (!layer || layer.get('type') !== 'WMS') {
+      console.warn(`wmsSelection: layer "${s.layer}" not found or not WMS`);
+      return [];
+    }
     const coordinate = s.coordinate.map(Number);
     const resolution = map.getView().getResolution();
     const features = await getFeatureInfoUrl({ coordinate, resolution, projection: viewer.getProjection() }, layer, viewer, textHtmlHandler) || [];
-    return features
-      .filter(f => String(f.getId()) === String(s.featureId))
-      .map((f) => {
-        f.set('_origoWmsCoordinate', coordinate, true);
-        return createSelectedItem(f, layer, map, viewer.getGroupLayers());
-      });
+    const matches = features.filter(f => String(f.getId()) === String(s.featureId));
+    if (!matches.length) {
+      console.warn(`wmsSelection: feature "${s.featureId}" not found in layer "${s.layer}" at ${s.coordinate}`);
+    }
+    return matches.map((f) => {
+      f.set('_origoWmsCoordinate', coordinate, true);
+      return createSelectedItem(f, layer, map, viewer.getGroupLayers());
+    });
   }));
+
+  results
+  .filter(r => r.status === 'rejected')
+  .forEach(r => console.warn('wmsSelection: GetFeatureInfo request failed', r.reason));
   return results.filter(r => r.status === 'fulfilled').flatMap(r => r.value);
 }
 

@@ -78,8 +78,10 @@ function getWmsSelection(selectedItem) {
   }
 
   const normalizedCoordinate = [
-    Number(coordinate[0]),
-    Number(coordinate[1])
+    Number(Math.round(coordinate[0])),
+    Number(Math.round(coordinate[1]))
+    //Number(coordinate[0]),
+    //Number(coordinate[1])
   ];
 
   if (
@@ -168,7 +170,7 @@ permalinkStore.getState = function getState(viewer, isExtended) {
   const wmsSelections = getWmsSelections(viewer);
 
   if (wmsSelections.length > 0) {
-    state.wmsSelection = encodeURIComponent(JSON.stringify(wmsSelections));
+    state.wmsSelection = JSON.stringify(wmsSelections);
   }
 
   if (getPin()) {
