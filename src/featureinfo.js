@@ -552,7 +552,8 @@ const Featureinfo = function Featureinfo(options = {}) {
   const showWmsSelection = async (selections) => {
     const selectedItems = await getFeatureInfo.getWmsSelectionFromRemote(selections, viewer, textHtmlHandler);
     if (selectedItems.length) {
-      const c = selectedItems[0].getFeature().get('_origoWmsCoordinate');
+      const first = selectedItems[0];
+      const c = getFeatureInfo.getWmsCoordinate(first.getLayer(), first.getFeature());
       renderInternal(selectedItems, identifyTarget, c, { ignorePan: true });
     }
   };

@@ -1,4 +1,5 @@
 import urlparser from '../utils/urlparser';
+import getFeatureInfo from '../getfeatureinfo';
 
 let getPin;
 const permalinkStore = {};
@@ -62,10 +63,7 @@ function getWmsSelection(selectedItem) {
     return null;
   }
 
-  const coordinate = feature.get(
-    '_origoWmsCoordinate'
-  );
-
+  const coordinate = getFeatureInfo.getWmsCoordinate(layer, feature);
   const featureId = feature.getId();
 
   if (
@@ -80,8 +78,8 @@ function getWmsSelection(selectedItem) {
   const normalizedCoordinate = [
     Number(Math.round(coordinate[0])),
     Number(Math.round(coordinate[1]))
-    //Number(coordinate[0]),
-    //Number(coordinate[1])
+    // Number(coordinate[0]),
+    // Number(coordinate[1])
   ];
 
   if (

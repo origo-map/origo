@@ -328,6 +328,23 @@ function getFeatureInfoRequests({
   return requests;
 }
 
+const wmsCoordinates = new Map();
+
+function wmsKey(layer, feature) {
+  const id = feature?.getId();
+  return layer && id != null ? `${layer.get('name')}|${id}` : undefined;
+}
+
+function setWmsCoordinate(layer, feature, coordinate) {
+  const key = wmsKey(layer, feature);
+  if (key) wmsCoordinates.set(key, coordinate.slice(0, 2));
+}
+
+function getWmsCoordinate(layer, feature) {
+  const key = wmsKey(layer, feature);
+  return key ? wmsCoordinates.get(key) : undefined;
+}
+
 async function getFeaturesFromRemote(requestOptions, viewer, textHtmlHandler) {
   const requestResult = [];
   const requests = getFeatureInfoRequests(requestOptions, viewer, textHtmlHandler);
@@ -341,7 +358,7 @@ async function getFeaturesFromRemote(requestOptions, viewer, textHtmlHandler) {
       const map = viewer.getMap();
       result.value.forEach((feature) => {
         if (layer.get('type') === 'WMS' && requestOptions.coordinate) {
-          feature.set('_origoWmsCoordinate', requestOptions.coordinate.slice(0, 2), true);
+          setWmsCoordinate(layer, feature, requestOptions.coordinate);
         }
 
         const si = createSelectedItem(
@@ -377,14 +394,14 @@ async function getWmsSelectionFromRemote(selections, viewer, textHtmlHandler) {
       console.warn(`wmsSelection: feature "${s.featureId}" not found in layer "${s.layer}" at ${s.coordinate}`);
     }
     return matches.map((f) => {
-      f.set('_origoWmsCoordinate', coordinate, true);
+      setWmsCoordinate(layer, f, coordinate);
       return createSelectedItem(f, layer, map, viewer.getGroupLayers());
     });
   }));
 
   results
-  .filter(r => r.status === 'rejected')
-  .forEach(r => console.warn('wmsSelection: GetFeatureInfo request failed', r.reason));
+    .filter(r => r.status === 'rejected')
+    .forEach(r => console.warn('wmsSelection: GetFeatureInfo request failed', r.reason));
   return results.filter(r => r.status === 'fulfilled').flatMap(r => r.value);
 }
 
@@ -444,5 +461,6 @@ export default {
   createSelectedItem,
   getFeaturesFromRemote,
   getFeaturesAtPixel,
-  getWmsSelectionFromRemote
+  getWmsSelectionFromRemote,
+  getWmsCoordinate
 };
