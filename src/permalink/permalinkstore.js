@@ -51,7 +51,7 @@ permalinkStore.getSaveLayers = function getSaveLayers(layers, viewer) {
   return saveLayers;
 };
 
-function getWmsSelection(selectedItem) {
+function getWmsSelection(selectedItem, viewer) {
   const layer = selectedItem.getLayer();
   const feature = selectedItem.getFeature();
 
@@ -75,12 +75,11 @@ function getWmsSelection(selectedItem) {
     return null;
   }
 
-  const normalizedCoordinate = [
-    Number(Math.round(coordinate[0])),
-    Number(Math.round(coordinate[1]))
-    // Number(coordinate[0]),
-    // Number(coordinate[1])
-  ];
+  const units = viewer.getProjection().getUnits();
+  const round = units === 'degrees'
+    ? v => Number(v.toFixed(6))
+    : v => Math.round(v);
+  const normalizedCoordinate = coordinate.map(v => round(Number(v)));
 
   if (
     !Number.isFinite(normalizedCoordinate[0])
@@ -99,7 +98,7 @@ function getWmsSelection(selectedItem) {
 function getWmsSelections(viewer) {
   const items = viewer.getSelectionManager().getSelectedItems().getArray();
   if (items.length > 0) {
-    return items.map(getWmsSelection).filter(Boolean);
+    return items.map((s) => getWmsSelection(s, viewer)).filter(Boolean);
   }
 
   const { feature, layer } = viewer.getFeatureinfo().getSelectedFeatureAndLayer();
@@ -107,7 +106,7 @@ function getWmsSelections(viewer) {
     return [];
   }
 
-  const sel = getWmsSelection({ getFeature: () => feature, getLayer: () => layer });
+  const sel = getWmsSelection({ getFeature: () => feature, getLayer: () => layer }, viewer);
   return sel ? [sel] : [];
 }
 
@@ -168,7 +167,7 @@ permalinkStore.getState = function getState(viewer, isExtended) {
   const wmsSelections = getWmsSelections(viewer);
 
   if (wmsSelections.length > 0) {
-    state.wmsSelection = JSON.stringify(wmsSelections);
+    state.wmsSelection = encodeURIComponent(JSON.stringify(wmsSelections));
   }
 
   if (getPin()) {
