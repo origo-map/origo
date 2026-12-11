@@ -53,8 +53,14 @@ Adds a help to a Origo-map.
 **[Iframe plugin](https://github.com/Eskilstuna-kommun/ek-iframe-plugin)**
 Ger ett API för att styra delar av Origo inuti en <iframe>.
 
+**[Layer favorites/bookmarks](https://github.com/Kristianstad/origo-layer_favorites_toolbar)**
+Layer favorites/bookmarks plugin for Origo. Adds a slide-down bar at the top of the window where you can save and restore visible map layers or location.
+
 **[Layermanager](https://github.com/origo-map/layermanager)**
 A layer manager plugin.
+
+**[Layer search filter](https://github.com/Kristianstad/layer-search-filter-plugin)**
+layer-search-filter-plugin adds layer-specific search and filter actions to the legend property panel. It can search remote layers through WFS, search loaded features in local vector-like layers, and search the enabled descendants of an Origo group layer.
 
 **[LM search plugin](https://github.com/origo-map/lmsearch-plugin)**
 Search for Lantmäteriet Direct services via Origoserver API.
@@ -79,3 +85,12 @@ Shows a municipality's comprehensive plan (översiktsplan) as text beside an Ori
 
 **[Swiper plugin](https://github.com/SigtunaGIS/swiper-plugin)**
 A plugin to compare two different views.
+
+**[URL zoom to layer plugin](https://github.com/Kristianstad/origo-urlzoomtolayer)**
+Url zoom to layer plugin for Origo.
+
+**[URL search plugin](https://github.com/Kristianstad/origo-urlsearch)**
+Url search plugin for Origo.
+
+**[URL marker plugin](https://github.com/Kristianstad/origo-urlmarker)**
+Url marker plugin for Origo
