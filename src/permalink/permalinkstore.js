@@ -1,4 +1,5 @@
 import urlparser from '../utils/urlparser';
+import getFeatureInfo from '../getfeatureinfo';
 
 let getPin;
 const permalinkStore = {};
@@ -49,6 +50,65 @@ permalinkStore.getSaveLayers = function getSaveLayers(layers, viewer) {
   });
   return saveLayers;
 };
+
+function getWmsSelection(selectedItem, viewer) {
+  const layer = selectedItem.getLayer();
+  const feature = selectedItem.getFeature();
+
+  if (
+    !layer
+    || !feature
+    || layer.get('type') !== 'WMS'
+  ) {
+    return null;
+  }
+
+  const coordinate = getFeatureInfo.getWmsCoordinate(layer, feature);
+  const featureId = feature.getId();
+
+  if (
+    !Array.isArray(coordinate)
+    || coordinate.length !== 2
+    || featureId === undefined
+    || featureId === null
+  ) {
+    return null;
+  }
+
+  const units = viewer.getProjection().getUnits();
+  const round = units === 'degrees'
+    ? v => Number(v.toFixed(6))
+    : v => Math.round(v);
+  const normalizedCoordinate = coordinate.map(v => round(Number(v)));
+
+  if (
+    !Number.isFinite(normalizedCoordinate[0])
+    || !Number.isFinite(normalizedCoordinate[1])
+  ) {
+    return null;
+  }
+
+  return {
+    layer: layer.get('name'),
+    featureId: String(featureId),
+    coordinate: normalizedCoordinate
+  };
+}
+
+function getWmsSelections(viewer) {
+  const items = viewer.getSelectionManager().getSelectedItems().getArray();
+  if (items.length > 0) {
+    return items.map((s) => getWmsSelection(s, viewer)).filter(Boolean);
+  }
+
+  const { feature, layer } = viewer.getFeatureinfo().getSelectedFeatureAndLayer();
+  if (!feature || !layer || typeof layer === 'string') {
+    return [];
+  }
+
+  const sel = getWmsSelection({ getFeature: () => feature, getLayer: () => layer }, viewer);
+  return sel ? [sel] : [];
+}
 
 permalinkStore.getState = function getState(viewer, isExtended) {
   const state = {};
@@ -102,6 +162,12 @@ permalinkStore.getState = function getState(viewer, isExtended) {
         }
       }
     }
+  }
+
+  const wmsSelections = getWmsSelections(viewer);
+
+  if (wmsSelections.length > 0) {
+    state.wmsSelection = encodeURIComponent(JSON.stringify(wmsSelections));
   }
 
   if (getPin()) {

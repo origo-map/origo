@@ -328,6 +328,23 @@ function getFeatureInfoRequests({
   return requests;
 }
 
+const wmsCoordinates = new Map();
+
+function wmsKey(layer, feature) {
+  const id = feature?.getId();
+  return layer && id != null ? `${layer.get('name')}|${id}` : undefined;
+}
+
+function setWmsCoordinate(layer, feature, coordinate) {
+  const key = wmsKey(layer, feature);
+  if (key) wmsCoordinates.set(key, coordinate.slice(0, 2));
+}
+
+function getWmsCoordinate(layer, feature) {
+  const key = wmsKey(layer, feature);
+  return key ? wmsCoordinates.get(key) : undefined;
+}
+
 async function getFeaturesFromRemote(requestOptions, viewer, textHtmlHandler) {
   const requestResult = [];
   const requests = getFeatureInfoRequests(requestOptions, viewer, textHtmlHandler);
@@ -340,7 +357,17 @@ async function getFeaturesFromRemote(requestOptions, viewer, textHtmlHandler) {
       const groupLayers = viewer.getGroupLayers();
       const map = viewer.getMap();
       result.value.forEach((feature) => {
-        const si = createSelectedItem(feature, layer, map, groupLayers);
+        if (layer.get('type') === 'WMS' && requestOptions.coordinate) {
+          setWmsCoordinate(layer, feature, requestOptions.coordinate);
+        }
+
+        const si = createSelectedItem(
+          feature,
+          layer,
+          map,
+          groupLayers
+        );
+
         requestResult.push(si);
       });
     } else {
@@ -349,6 +376,33 @@ async function getFeaturesFromRemote(requestOptions, viewer, textHtmlHandler) {
   });
 
   return requestResult;
+}
+
+async function getWmsSelectionFromRemote(selections, viewer, textHtmlHandler) {
+  const map = viewer.getMap();
+  const results = await Promise.allSettled(selections.map(async (s) => {
+    const layer = viewer.getLayer(s.layer);
+    if (!layer || layer.get('type') !== 'WMS') {
+      console.warn(`wmsSelection: layer "${s.layer}" not found or not WMS`);
+      return [];
+    }
+    const coordinate = s.coordinate.map(Number);
+    const resolution = map.getView().getResolution();
+    const features = await getFeatureInfoUrl({ coordinate, resolution, projection: viewer.getProjection() }, layer, viewer, textHtmlHandler) || [];
+    const matches = features.filter(f => String(f.getId()) === String(s.featureId));
+    if (!matches.length) {
+      console.warn(`wmsSelection: feature "${s.featureId}" not found in layer "${s.layer}" at ${s.coordinate}`);
+    }
+    return matches.map((f) => {
+      setWmsCoordinate(layer, f, coordinate);
+      return createSelectedItem(f, layer, map, viewer.getGroupLayers());
+    });
+  }));
+
+  results
+    .filter(r => r.status === 'rejected')
+    .forEach(r => console.warn('wmsSelection: GetFeatureInfo request failed', r.reason));
+  return results.filter(r => r.status === 'fulfilled').flatMap(r => r.value);
 }
 
 function getFeaturesAtPixel({
@@ -406,5 +460,7 @@ function getFeaturesAtPixel({
 export default {
   createSelectedItem,
   getFeaturesFromRemote,
-  getFeaturesAtPixel
+  getFeaturesAtPixel,
+  getWmsSelectionFromRemote,
+  getWmsCoordinate
 };

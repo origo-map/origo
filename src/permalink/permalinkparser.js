@@ -85,6 +85,31 @@ const feature = function feature(featureId) {
   return featureId;
 };
 
+const wmsSelection = function wmsSelection(wmsSelectionStr) {
+  try {
+    const selections = JSON.parse(decodeURIComponent(wmsSelectionStr));
+
+    if (!Array.isArray(selections)) {
+      return [];
+    }
+
+    return selections.filter((sel) => (
+      sel
+      && typeof sel.layer === 'string'
+      && Array.isArray(sel.coordinate)
+      && sel.coordinate.length === 2
+      && sel.featureId !== undefined
+    ));
+  } catch (error) {
+    console.warn(
+      'Could not parse wmsSelection:',
+      error
+    );
+
+    return [];
+  }
+};
+
 const pin = function pin(pinStr) {
   return urlparser.strIntify(pinStr);
 };
@@ -136,6 +161,7 @@ export default {
   center,
   selection,
   feature,
+  wmsSelection,
   pin,
   map,
   controls,
