@@ -156,6 +156,8 @@ const DragAndDrop = function DragAndDrop(options = {}) {
         }
         layerOptions.showCoordinates = options.showCoordinates === true;
         const layer = viewer.addLayer(layerOptions);
+        // Statistics event: file format and number of features, never the file name or content
+        viewer.dispatch('draganddrop:addfile', { format: fileExtension.toLowerCase(), features: event.features.length });
         if (typeof layer.get('showCoordinates') === 'boolean') {
           // Statistics event when the coordinates are shown or hidden from the layer menu, with the file format only
           layer.on('change:showCoordinates', () => {
