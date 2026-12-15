@@ -1298,6 +1298,21 @@ function onAttributesAbort(features) {
 }
 
 /**
+ * Returns the checkbox elements of a checkboxgroup attribute. The checkboxes are looked up by their ids, which are
+ * created in editform as `${elId}-${index}` for each option.
+ * @param {object} attribute The attribute configuration, with elId and options set
+ * @returns {HTMLInputElement[]} The checkbox elements that exist in the DOM
+ */
+function getCheckboxGroupElements(attribute) {
+  if (!attribute.options) {
+    return [];
+  }
+  return attribute.options
+    .map((option, index) => document.getElementById(`${attribute.elId}-${index}`))
+    .filter(element => element && element.tagName === 'INPUT' && element.getAttribute('type') === 'checkbox');
+}
+
+/**
  * Sets up an eventlistener on the attribute editor form save button.
  * @param {Collection} features The features that should be updated
  * @param {any} attrs Array of attributes whih values to set
@@ -1333,8 +1348,8 @@ function onAttributesSave(features, attrs) {
             const freetextOptionPrefix = attribute.freetextOptionPrefix ? attribute.freetextOptionPrefix : 'freetext_option:';
             const freetextOptionValueSeparator = attribute.freetextOptionValueSeparator ? attribute.freetextOptionValueSeparator : '=';
             if (attribute.options && attribute.options.length > 0) {
-              Array.from(document.getElementsByName(attribute.name)).forEach((element) => {
-                if (element.tagName === 'INPUT' && element.getAttribute('type') === 'checkbox' && element.checked === true) {
+              getCheckboxGroupElements(attribute).forEach((element) => {
+                if (element.checked === true) {
                   // Check if this is a free text checkbox
                   if (element.nextElementSibling.getAttribute('type') === 'text') {
                     checkboxValues.push(`${freetextOptionPrefix}${element.getAttribute('value')}${freetextOptionValueSeparator}${element.nextElementSibling.value.trim()}`);
@@ -1576,9 +1591,9 @@ function addListener() {
  */
 function addCheckboxListener() {
   const fn = (obj) => {
-    Array.from(document.getElementsByName(obj.name)).forEach((element) => {
+    getCheckboxGroupElements(obj).forEach((element) => {
       // Add a listener on the checkbox if it has input text as next element
-      if (element.tagName === 'INPUT' && element.getAttribute('type') === 'checkbox' && element.nextElementSibling.getAttribute('type') === 'text') {
+      if (element.nextElementSibling.getAttribute('type') === 'text') {
         element.addEventListener('change', () => {
           if (element.checked === true) {
             document.getElementById(element.nextElementSibling.id).disabled = false;

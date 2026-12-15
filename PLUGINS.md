@@ -74,5 +74,8 @@ A plugin that allows you to change the print logo in your Origo map instance.
 **[Rita Detaljplan](https://github.com/ritaplan/rita-detaljplan-origomap)**
 Shows a municipality's detailed development plans (detaljplaner) from a PostGIS database as a map layer, with an information panel for plan data, documents and regulations with their motives. Uses GeoServer or QGIS Server. Works with maps in Web Mercator and SWEREF 99 TM. Developed together with the QGIS plugin Rita Detaljplan.
 
+**[Rita Översiktsplan](https://github.com/ritaplan/rita-oversiktsplan-origomap)**
+Shows a municipality's comprehensive plan (översiktsplan) as text beside an Origo map. The text drives the map: when you read a section, the map shows its theme and highlights the areas it is about. The plan layers come from PostGIS through GeoServer. Includes tools that build the page and configure GeoServer. Works with maps in SWEREF 99 TM. Developed together with the QGIS plugin Rita Översiktsplan.
+
 **[Swiper plugin](https://github.com/SigtunaGIS/swiper-plugin)**
 A plugin to compare two different views.

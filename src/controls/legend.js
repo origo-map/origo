@@ -32,6 +32,7 @@ const Legend = function Legend(options = {}) {
     searchLayersMinLength = 2,
     searchLayersLimit = 10,
     searchLayersParameters = ['name', 'title'],
+    searchLayersExpandInLegend = true,
     searchLayersPlaceholderText = localize('placeholderText')
   } = options;
 
@@ -438,6 +439,13 @@ const Legend = function Legend(options = {}) {
         layer.setVisible(true);
       }
       viewer.dispatch('legend:searchselect', { name: label, isGroup: Boolean(isGroup) });
+      if (searchLayersExpandInLegend) {
+        if (isGroup) {
+          overlaysCmp.showInLegend({ groupName: label });
+        } else {
+          overlaysCmp.showInLegend({ layer });
+        }
+      }
       document.getElementsByClassName('o-search-layer-field')[0].value = '';
     } else {
       console.error(localize('selectHandlerError'));
