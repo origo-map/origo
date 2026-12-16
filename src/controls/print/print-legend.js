@@ -1,6 +1,14 @@
-import { ImageArcGISRest, ImageWMS } from 'ol/source';
 import { Component } from '../../ui';
 import { isHidden, renderSvgIcon } from '../../utils/legendmaker';
+import {
+  getArcGISLegendJSON,
+  getArcGISLayerMetadata,
+  getArcGISMapServerUrl,
+  getLegendSourceUrl,
+  getLegendServerType,
+  getThematicLegend,
+  getWMSLegendUrl
+} from '../../utils/legend';
 
 /**
  * More information: https://developers.arcgis.com/rest/services-reference/enterprise/legend-map-service-.htm
@@ -34,88 +42,6 @@ const LayerRow = function LayerRow(options) {
     layer,
     viewer
   } = options;
-
-  /**
-   * @param {Layer} aLayer
-   * @returns {string|null}
-   */
-  const getOneUrl = (aLayer) => {
-    const source = aLayer.getSource();
-    if ((source instanceof ImageWMS || source instanceof ImageArcGISRest) && typeof source.getUrl === 'function') {
-      return source.getUrl();
-    } else if (typeof source.getUrls === 'function') {
-      return source.getUrls()[0];
-    }
-    return null;
-  };
-
-  /**
-   * Helper that creates a WMS getLegendGraphics request url string
-   * @param {any} url base url
-   * @param {any} layerName name of layer to create legend for
-   * @param {any} format valid mime type
-   * @returns {string} A WMS getLegendGraphics request url string
-   */
-  const createGetlegendGrapicUrl = (url, layerName, format) => `${url}?SERVICE=WMS&layer=${layerName}&format=${format}&version=1.1.1&request=getLegendGraphic&scale=401&legend_options=dpi:300`;
-
-  /**
-   * Returns the URL to the WMS legend in the specified format
-   *
-   * @param {Layer} aLayer
-   * @param {"image/png"|"application/json"} format
-   * @returns {string|null}
-   */
-  const getWMSLegendUrl = (aLayer, format) => {
-    const url = getOneUrl(aLayer);
-    const layerName = aLayer.get('name');
-    const style = viewer.getStyle(aLayer.get('styleName'));
-    if (style && style[0] && style[0][0] && style[0][0].icon) {
-      if (style[0][0].icon.src.includes('?')) {
-        return `${style[0][0].icon.src}&format=${format}`;
-      }
-      return `${style[0][0].icon.src}?format=${format}`;
-    }
-    return createGetlegendGrapicUrl(url, layerName, format);
-  };
-
-  /**
-   * Returns the JSON-encoded legend from the ArcGIS Legend Map Service
-   *
-   * More information: https://developers.arcgis.com/rest/services-reference/enterprise/legend-map-service-.htm
-   *
-   * @param {Layer} aLayer
-   * @param {number} dpi
-   * @returns {Promise<ArcGISLegendResponse>}
-   */
-  const getAGSLegendJSON = async (aLayer, dpi = 150) => {
-    // rewrite the URL if needed
-    const mapServerUrl = getOneUrl(aLayer).replace(/\/arcgis(\/rest)?\/services\/([^/]+\/[^/]+)\/MapServer\/WMSServer/, '/arcgis/rest/services/$2/MapServer');
-    const url = `${mapServerUrl}/legend?f=json&dpi=${dpi}`;
-    try {
-      const response = await fetch(url);
-      return await response.json();
-    } catch (e) {
-      console.warn(e);
-      return null;
-    }
-  };
-
-  /**
-   * @param {string|null} url
-   * @returns {Promise<null|any>}
-   */
-  const getLegendGraphicJSON = async (url) => {
-    try {
-      if (!url) {
-        return null;
-      }
-      const response = await fetch(url);
-      return await response.json();
-    } catch (e) {
-      console.warn(e);
-      return null;
-    }
-  };
 
   /**
    * @param {string} title
@@ -200,10 +126,12 @@ const LayerRow = function LayerRow(options) {
    * @returns {Promise<string>}
    */
   const getWMSJSONContent = async (title) => {
-    const getLegendGraphicUrl = getWMSLegendUrl(layer, 'image/png');
-    const json = await getLegendGraphicJSON(getWMSLegendUrl(layer, 'application/json'));
+    const getLegendGraphicUrl = getWMSLegendUrl(layer, viewer, 'image/png');
+    const style = viewer.getStyle(layer.get('styleName'));
+    const src = style?.[0]?.[0]?.icon;
+    const legends = await getThematicLegend(layer, viewer, { icon: src });
 
-    if (!json) {
+    if (!legends || legends.every(legend => legend.rules.length === 0)) {
       return `
         <div class="flex row">
           <div class="padding-x-small grow no-select overflow-hidden">${title}</div>
@@ -212,8 +140,7 @@ const LayerRow = function LayerRow(options) {
           <img src="${getLegendGraphicUrl}" alt="${title}" />
         </div>`;
     }
-    // Handle the simple one first. One layer, one rule
-    if (json.Legend.length === 1 && json.Legend[0].rules.length <= 1) {
+    if (legends.length === 1 && legends[0].rules.length <= 1) {
       const icon = `<img class="cover" src="${getLegendGraphicUrl}"  alt="${title}"/>`;
       return getTitleWithIcon(title, icon);
     }
@@ -221,46 +148,11 @@ const LayerRow = function LayerRow(options) {
     const thematicStyle = (layer.get('thematicStyling') === true) ? viewer.getStyle(layer.get('styleName')) : undefined;
     const rules = [];
     let index = 0;
-    const layerName = layer.get('id');
-    const isLayerGroup = json.Legend.length > 1;
-    // Loop all layers in json response. Usually there is only one, but Layer Groups have several.
-    json.Legend.forEach(currLayer => {
-      let currLayerName = currLayer.layerName;
+    legends.forEach(currLayer => {
       currLayer.rules.forEach(currRule => {
         if (!(layer.get('thematicStyling')) || thematicStyle[0]?.thematic[index]?.visible) {
-          let layerImageUrl;
-          if (isLayerGroup) {
-            // This is layer group and the contained layer is most likely not known to us,
-            // so we can't treat is as an Origo layer.
-            // Generate a request and hope that the server has a layer by that name.
-            const baseUrl = getOneUrl(layer);
-            const layerWs = layerName.split(':');
-            if (layerWs.length > 1) {
-              currLayerName = `${layerWs[0]}:${currLayer.layerName}`;
-            }
-            // This is a little bit shaky, if Layer Group name constains workspace, contained layers must come from
-            // the same workspace, but if layer group is a top level layer group (no workspace), contained layers can
-            // come from any workspace but the json response NEVER contains info about workspace.
-            // So for Layer Groups with a workspace prefix we can assume that the actual layers should have the same workspace prefix,
-            // but for top level Layer Groups we have absolutely no idea which workspace the layer is in.
-            // But not all is lost as Geoserver tries its best to get the legend for any workspace with that layer name.
-            // Problem is when the same layer name appears in several workspaces. In that case you get from what is configured as default.
-            // One more tricky thing is that layer groups can configure different symbols than the actual layer.
-            // Querying the layer Group for png will return the group layer style, but the getLegendGrapich for each layer
-            // will return the symbol for the actual layer, so legend and print legend will differ.
-            layerImageUrl = createGetlegendGrapicUrl(baseUrl, currLayerName, 'image/png');
-          } else {
-            layerImageUrl = getLegendGraphicUrl;
-          }
-          let ruleImageUrl = `${layerImageUrl}`;
-          // Add specific rule if necessary. If there is only one rule there is no need (in fact it will probably break as most
-          // styles using only one rule will not have a named rule). This is to handle Layer Groups without rules in some of the contained
-          // layer's style
-          if (currLayer.rules.length > 1) {
-            ruleImageUrl += `&rule=${currRule.name}`;
-          }
-          const rowTitle = currRule.title ? currRule.title : index + 1;
-          rules.push(getListItem(rowTitle, ruleImageUrl, true));
+          const rowTitle = currRule.label || index + 1;
+          rules.push(getListItem(rowTitle, currRule.image.src, true));
         }
         index += 1;
       });
@@ -277,15 +169,36 @@ const LayerRow = function LayerRow(options) {
    * @returns {Promise<string>}
    */
   const getAGSJSONContent = async (title, id) => {
-    const json = await getAGSLegendJSON(layer);
+    const [json, resolvedMetadata] = await Promise.all([
+      getArcGISLegendJSON(layer),
+      getArcGISLayerMetadata(layer)
+    ]);
     if (!json) {
       return getTitleWithIcon(title, '');
     }
-    const legendLayer = json.layers.find((l) => +l.layerId === +id || l.layerName === id);
+    const resolvedId = resolvedMetadata?.id ?? id;
+    const legendLayer = json.layers.find((l) => String(l.layerId) === String(resolvedId))
+      || json.layers.find((l) => l.layerName === layer.get('title') || l.layerName === layer.get('name'))
+      || json.layers.find((l) => +l.layerId === +id || l.layerName === id);
     if (!legendLayer) {
       return getTitleWithIcon(title, '');
     }
-    const rules = legendLayer.legend.map((l) => getListItem(l.label, `data:${l.contentType};base64,${l.imageData}`, true));
+    const mapServerUrl = getArcGISMapServerUrl(getLegendSourceUrl(layer));
+    const thematicStyle = (layer.get('thematicStyling') === true) ? viewer.getStyle(layer.get('styleName')) : undefined;
+    const rules = legendLayer.legend.map((l, index) => {
+      if (thematicStyle && thematicStyle[0]?.thematic[index]?.visible === false) {
+        return '';
+      }
+      let iconUrl = '';
+      if (l.imageData) {
+        iconUrl = `data:${l.contentType};base64,${l.imageData}`;
+      } else if (l.url?.startsWith('http')) {
+        iconUrl = l.url;
+      } else if (l.url) {
+        iconUrl = `${mapServerUrl}/${legendLayer.layerId}/images/${l.url}`;
+      }
+      return getListItem(l.label, iconUrl, true);
+    });
     return getTitleWithChildren(title, rules);
   };
 
@@ -299,7 +212,7 @@ const LayerRow = function LayerRow(options) {
       } else {
         content = getTitleWithIcon(title, '');
         const lType = layer.get('type');
-        if ((lType && lType.includes('AGS')) || /\/arcgis\/services\/[^/]+\/[^/]+\/MapServer\/WMSServer/.test(getOneUrl(layer))) {
+        if ((lType && lType.includes('AGS')) || getLegendServerType(layer, viewer) === 'ArcGIS') {
           content = await getAGSJSONContent(title, layer.get('id'));
         } else if (lType && lType.includes('WMS')) {
           content = await getWMSJSONContent(title);

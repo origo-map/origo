@@ -3,6 +3,7 @@ import ImageWMSSource from 'ol/source/ImageWMS';
 import tile from './tile';
 import maputils from '../maputils';
 import image from './image';
+import { addQGISLegendParams } from '../utils/legend';
 
 function createTileSource(options) {
   const sourceOptions = {
@@ -93,8 +94,16 @@ function createWmsStyle({ wmsOptions, source, viewer, initialStyle = false }) {
       STYLE: newStyle.style,
       ...legendParams
     });
-    getLegendJson = source.getLegendUrl(maxResolution, Object.assign({}, legendParams, { FORMAT: 'application/json' }));
+    getLegendJson = source.getLegendUrl(maxResolution, Object.assign({}, legendParams, {
+      STYLE: newStyle.style,
+      FORMAT: 'application/json'
+    }));
     styleName = newStyle.style;
+  }
+
+  const mapSourceType = viewer.getMapSource()[wmsOptions.source]?.type;
+  if (typeof mapSourceType === 'string' && mapSourceType.toLowerCase() === 'qgis') {
+    getLegendJson = addQGISLegendParams(getLegendJson, 'application/json');
   }
 
   const hasThemeLegend = newStyle.hasThemeLegend || false;

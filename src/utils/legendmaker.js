@@ -1,5 +1,6 @@
 import { renderIcon, renderSvg } from './legendrender';
 import { Button, Element as El } from '../ui';
+import { getThematicLegend, updateThematicLayer } from './legend';
 
 const size = 24;
 const checkIcon = '#ic_check_circle_24px';
@@ -195,41 +196,6 @@ export const renderLegendItem = function renderLegendItem(svgIcon, label = '') {
   return legendCmp;
 };
 // An else rule matches all features not matched by any of the other rules
-function getElseFilter(thematicArr) {
-  const filters = thematicArr
-    .filter(theme => !theme.elseFilter)
-    .map(theme => `(${theme.filter.replace(/^\s*\[(.*)\]\s*$/, '$1')})`);
-  if (filters.length === 0) {
-    return 'INCLUDE';
-  }
-  return `NOT (${filters.join(' OR ')})`;
-}
-
-function updateLayer(layer, viewer) {
-  const styleName = layer.get('styleName');
-  const style = viewer.getStyle(styleName);
-  if (style[0] && style[0].thematic) {
-    const thematicArr = style[0].thematic;
-    // Check if any theme is not visible, otherwise remove filter
-    const checkArr = obj => obj.visible === false;
-    if (thematicArr.some(checkArr)) {
-      let filterStr = '';
-      thematicArr.forEach(theme => {
-        if (theme.visible) {
-          filterStr += filterStr === '' ? '' : ' OR ';
-          filterStr += theme.elseFilter ? getElseFilter(thematicArr) : theme.filter;
-        }
-      });
-      if (filterStr === '') {
-        filterStr = "IN ('')";
-      }
-      layer.getSource().updateParams({ CQL_FILTER: filterStr });
-    } else {
-      layer.getSource().updateParams({ CQL_FILTER: null });
-    }
-  }
-}
-
 const thematicPromises = new Map(); // against a possible race condition in a shared map
 async function setIcon(src, cmp, styleRules, layer, viewer, clickable) {
   const styleName = layer.get('styleName');
@@ -239,33 +205,32 @@ async function setIcon(src, cmp, styleRules, layer, viewer, clickable) {
   if (!style[0].thematic || style[0].thematic.length === 0) {
     if (!thematicPromises.has(styleName)) {
       const promise = (async () => {
-        style[0].thematic = [];
-        const paramsString = src.icon.json;
-        const searchParams = new URLSearchParams(paramsString);
-        const response = await fetch(src.icon.json);
-        const jsonData = await response.json();
-        jsonData.Legend[0].rules.forEach(row => {
-          searchParams.set('FORMAT', 'image/png');
-          searchParams.set('RULE', row.name);
-          const imgUrl = decodeURIComponent(searchParams.toString());
-          const elseFilter = row.ElseFilter === 'true' || row.ElseFilter === true;
-          if (typeof row.filter !== 'undefined' || elseFilter) {
-            style[0].thematic.push({
-              image: { src: imgUrl },
-              filter: row.filter,
-              elseFilter,
-              name: row.name,
-              label: row.title || row.name,
-              visible: row.visible !== false
+        const currentStyle = viewer.getStyle(styleName);
+        currentStyle[0].thematic = [];
+        const legends = await getThematicLegend(layer, viewer, src);
+        if (legends) {
+          legends.forEach(legend => {
+            legend.rules.forEach(row => {
+              currentStyle[0].thematic.push({
+                image: row.image,
+                filter: row.filter,
+                field: row.field,
+                value: row.value,
+                elseFilter: row.elseFilter,
+                toggleable: row.toggleable,
+                name: row.name,
+                label: row.label,
+                visible: row.visible
+              });
+              if (Array.isArray(activeThemes) && activeThemes.length > 0 && hasThemeLegend) {
+                const lastItem = currentStyle[0].thematic[currentStyle[0].thematic.length - 1];
+                lastItem.visible = activeThemes.includes(row.name || row.label);
+              }
             });
-            if (activeThemes && hasThemeLegend) {
-              const lastItem = style[0].thematic[style[0].thematic.length - 1];
-              lastItem.visible = activeThemes.includes(row.name || row.title);
-            }
-          }
-        });
-        viewer.setStyle(styleName, style);
-        updateLayer(layer, viewer);
+          });
+        }
+        viewer.setStyle(styleName, currentStyle);
+        updateThematicLayer(layer, viewer, currentStyle);
       })();
       thematicPromises.set(styleName, promise);
     }
@@ -273,27 +238,30 @@ async function setIcon(src, cmp, styleRules, layer, viewer, clickable) {
   }
 
   const cmps = [];
+  const currentStyle = viewer.getStyle(styleName);
 
-  for (let index = 0; index < style[0].thematic.length; index += 1) {
-    const rule = style[0].thematic[index];
+  for (let index = 0; index < currentStyle[0].thematic.length; index += 1) {
+    const rule = currentStyle[0].thematic[index];
     let label = rule.label || '';
     const svgIcon = renderSvgIcon([rule], { opacity: 1 });
     const elCmps = [];
     if (layer) {
       const toggleButton = Button({
-        cls: `round small icon-smaller no-shrink${clickable ? '' : ' cursor-default'}`,
+        cls: `round small icon-smaller no-shrink${clickable && rule.toggleable ? ' pointer' : ' cursor-default'}`,
         click() {
-          if (clickable) {
+          if (clickable && rule.toggleable) {
             const visible = viewer.getStyles()[styleName][0].thematic[index].visible !== false;
             this.setIcon(!visible ? checkIcon : uncheckIcon);
             const thisStyle = viewer.getStyles()[styleName];
-            thisStyle[0].thematic[index].visible = !visible;
-            updateLayer(layer, viewer);
+            rule.visible = !visible;
+            thisStyle[0].thematic[index].visible = rule.visible;
+            updateThematicLayer(layer, viewer, thisStyle);
           }
         },
         style: {
           'align-self': 'center',
-          'padding-left': '0rem'
+          'padding-left': '0rem',
+          cursor: clickable && rule.toggleable ? 'pointer' : 'default'
         },
         icon: viewer.getStyles()[styleName][0].thematic[index].visible === false ? uncheckIcon : checkIcon,
         ariaLabel: 'Växla synlighet',
@@ -308,6 +276,14 @@ async function setIcon(src, cmp, styleRules, layer, viewer, clickable) {
   const newEl = El({ components: cmps, tagName: 'ul' });
 
   const contentEl = document.getElementById(cmp.getId());
+  if (!contentEl) {
+    setTimeout(() => {
+      if (document.getElementById(cmp.getId())) {
+        setIcon(src, cmp, styleRules, layer, viewer, clickable);
+      }
+    }, 10);
+    return;
+  }
   contentEl.innerHTML = newEl.render();
   newEl.onRender();
 }
@@ -320,7 +296,13 @@ export const renderExtendedThematicLegendItem = function renderExtendedThematicL
   const returnCmp = El({
     tagName: 'ul'
   });
-  returnCmp.on('render', () => { setIcon(extendedLegendItem, returnCmp, styleRules, layer, viewer, clickable); });
+  const loadLegend = () => {
+    setTimeout(() => {
+      setIcon(extendedLegendItem, returnCmp, styleRules, layer, viewer, clickable);
+    }, 0);
+  };
+  returnCmp.on('render', loadLegend);
+  setTimeout(loadLegend, 0);
 
   return returnCmp;
 };
