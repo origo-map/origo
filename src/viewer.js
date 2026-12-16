@@ -332,6 +332,9 @@ const Viewer = function Viewer(targetOption, options = {}) {
   const mergeSecuredLayer = (layerlist, capabilitiesLayers) => {
     if (capabilitiesLayers && Object.keys(capabilitiesLayers).length > 0) {
       return layerlist.map(layer => {
+        if (layer.type === 'GROUP') {
+          return { ...layer, layers: mergeSecuredLayer(layer.layers, capabilitiesLayers) };
+        }
         let layername = layer.name;
         // remove workspace if syntax is workspace:layername
         layername = layername.split(':').pop();
