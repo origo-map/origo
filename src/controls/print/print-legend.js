@@ -8,7 +8,7 @@ import {
   getLegendServerType,
   getThematicLegend,
   getWMSLegendUrl
-} from '../../utils/legend';
+} from '../../utils/legendservice';
 
 /**
  * More information: https://developers.arcgis.com/rest/services-reference/enterprise/legend-map-service-.htm

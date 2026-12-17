@@ -3,7 +3,7 @@ import ImageWMSSource from 'ol/source/ImageWMS';
 import tile from './tile';
 import maputils from '../maputils';
 import image from './image';
-import { addQGISLegendParams } from '../utils/legend';
+import { addQGISLegendParams } from '../utils/legendservice';
 
 function createTileSource(options) {
   const sourceOptions = {

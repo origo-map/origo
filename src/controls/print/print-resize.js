@@ -8,7 +8,7 @@ import { OSM, WMTS, XYZ, ImageWMS, ImageArcGISRest, Cluster } from 'ol/source';
 import agsMap from '../../layer/agsmap';
 import Style from '../../style';
 import { Component } from '../../ui';
-import { getLegendServerType } from '../../utils/legend';
+import { getLegendServerType } from '../../utils/legendservice';
 
 export default function PrintResize(options = {}) {
   const {

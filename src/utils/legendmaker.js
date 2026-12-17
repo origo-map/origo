@@ -1,6 +1,6 @@
 import { renderIcon, renderSvg } from './legendrender';
 import { Button, Element as El } from '../ui';
-import { getThematicLegend, updateThematicLayer } from './legend';
+import { getThematicLegend, updateThematicLayer } from './legendservice';
 
 const size = 24;
 const checkIcon = '#ic_check_circle_24px';
