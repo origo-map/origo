@@ -176,7 +176,7 @@ export const getArcGISMapServerUrl = (url) => {
 /**
  * Creates an ArcGIS MapServer legend request URL.
  *
- * @param {ol/layer/Base} layer OpenLayers ArcGIS or WMS layer.
+ * @param {ol/layer/Base} layer ArcGIS WMS layer.
  * @param {number} dpi Requested legend DPI.
  * @returns {string|null} ArcGIS legend URL.
  */
@@ -210,7 +210,7 @@ export const fetchLegendJSON = async (url) => {
 /**
  * Fetches the ArcGIS Legend Map Service response.
  *
- * @param {ol/layer/Base} layer OpenLayers ArcGIS or WMS layer.
+ * @param {ol/layer/Base} layer ArcGIS WMS layer.
  * @param {number} dpi Requested legend DPI.
  * @returns {Promise<object|null>} ArcGIS legend response.
  */
@@ -219,7 +219,7 @@ export const getArcGISLegendJSON = async (layer, dpi = 150) => fetchLegendJSON(g
 /**
  * Resolves an ArcGIS WMS layer name or ID to REST MapServer metadata.
  *
- * @param {ol/layer/Base} layer OpenLayers ArcGIS or WMS layer.
+ * @param {ol/layer/Base} layer ArcGIS WMS layer.
  * @returns {Promise<{id: string|number, metadata: object}|null>} Resolved layer metadata.
  */
 export const getArcGISLayerMetadata = async (layer) => {
@@ -372,9 +372,9 @@ const getArcGISRuleIcon = (rule, mapServerUrl, legendLayerId) => {
 };
 
 /**
- * Fetches and normalizes thematic legend rules for ArcGIS or WMS services.
+ * Fetches and normalizes thematic legend rules for WMS services.
  *
- * @param {ol/layer/Base} layer OpenLayers thematic layer.
+ * @param {ol/layer/Base} layer thematic WMS layer.
  * @param {object} viewer Origo viewer.
  * @param {object} src Stored legend source data.
  * @returns {Promise<Array<{layerName: string, rules: object[]}>|null>} Normalized thematic legends.
@@ -455,7 +455,7 @@ export const getElseFilter = (thematicArr) => {
 };
 
 /**
- * Applies the active thematic-rule state to a WMS or ArcGIS layer.
+ * Applies the active thematic-rule state to a WMS layer.
  *
  * @param {ol/layer/Base} layer OpenLayers thematic layer.
  * @param {object} viewer Origo viewer.
