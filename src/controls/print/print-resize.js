@@ -5,10 +5,10 @@ import VectorLayer from 'ol/layer/Vector';
 import VectorImageLayer from 'ol/layer/VectorImage';
 import VectorTileLayer from 'ol/layer/VectorTile';
 import { OSM, WMTS, XYZ, ImageWMS, ImageArcGISRest, Cluster } from 'ol/source';
-import TileArcGISRest from 'ol/source/TileArcGISRest';
 import agsMap from '../../layer/agsmap';
 import Style from '../../style';
 import { Component } from '../../ui';
+import { getLegendServerType } from '../../utils/legendservice';
 
 export default function PrintResize(options = {}) {
   const {
@@ -147,19 +147,7 @@ export default function PrintResize(options = {}) {
   };
 
   const getSourceType = function getSourceType(layer) {
-    const mapSource = viewer.getMapSource();
-    const sourceName = layer.get('sourceName');
-    const source = layer.getSource();
-    const url = source instanceof ImageWMS || source instanceof ImageArcGISRest ? source.getUrl() : source.getUrls()[0];
-
-    if ((typeof mapSource[sourceName].type === 'string' && mapSource[sourceName].type === 'Geoserver') || url.includes('geoserver')) {
-      return 'Geoserver';
-    } else if ((typeof mapSource[sourceName].type === 'string' && mapSource[sourceName].type === 'QGIS') || url.includes('qgis')) {
-      return 'QGIS';
-    } else if ((typeof mapSource[sourceName].type === 'string' && mapSource[sourceName].type === 'ArcGIS') || source instanceof TileArcGISRest || source instanceof ImageArcGISRest || layer.getProperties().type === 'AGS_MAP') {
-      return 'ArcGIS';
-    }
-    return 'Unknown source type';
+    return getLegendServerType(layer, viewer);
   };
 
   // Resize CSS Rules to compensate for changing resolution
