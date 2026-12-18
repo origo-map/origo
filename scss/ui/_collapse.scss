@@ -30,6 +30,13 @@
       }
     }
   }
+
+  // Prevent browser from loading lazy legend images before they are visible.
+  // A collapsed level is only clipped to height 0, which doesn't stop the browser from loading a lazy image in it.
+  // Set it truly hidden, it will be loaded when the level is expanded.
+  &:not(.expanded) img[loading="lazy"] {
+    display: none;
+  }
 }
 
 .collapse-scroll {

@@ -1,5 +1,5 @@
 import { Component, Button, dom, Collapse } from '../../ui';
-import { HeaderIcon, Legend } from '../../utils/legendmaker';
+import { HeaderIcon, Legend, preloadLegendImages } from '../../utils/legendmaker';
 import createMoreInfoButton from './moreinfobutton';
 
 /**
@@ -210,6 +210,9 @@ const OverlayLayer = function OverlayLayer(options) {
       this.addComponent(label);
       this.addComponent(extendedLegendCmp);
       this.dispatch('render');
+      document.getElementById(layerIcon.getId()).addEventListener('mouseenter', () => {
+        preloadLegendImages(document.getElementById(extendedLegendCmp.containerId));
+      });
 
       if (layer.getMaxResolution() !== Infinity || layer.getMinResolution() !== 0) {
         const elId = this.getId();
