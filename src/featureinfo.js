@@ -549,6 +549,20 @@ const Featureinfo = function Featureinfo(options = {}) {
     }
   };
 
+  const showWmsSelection = async (selections) => {
+    const selectedItems = await getFeatureInfo.getWmsSelectionFromRemote(selections, viewer, textHtmlHandler);
+    if (selectedItems.length) {
+      const first = selectedItems[0];
+      const c = getFeatureInfo.getWmsCoordinate(first.getLayer(), first.getFeature());
+      renderInternal(selectedItems, identifyTarget, c, { ignorePan: true });
+    }
+  };
+
+  const getSelectedFeatureAndLayer = () => ({
+    feature: selectionLayer.getFeatures()[0],
+    layer: selectionLayer.getSourceLayer()
+  });
+
   const onClick = function onClick(evt) {
     savedPin = undefined;
     // Featurinfo in two steps. Concat serverside and clientside when serverside is finished
@@ -680,6 +694,8 @@ const Featureinfo = function Featureinfo(options = {}) {
     render,
     showInfo,
     showFeatureInfo,
+    showWmsSelection,
+    getSelectedFeatureAndLayer,
     featureinfotemplates
   });
 };
